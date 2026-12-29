@@ -97,8 +97,8 @@ if [[ "$voice" == true ]]; then
     identifier=local.dji.voicekey
     if [[ "$1" != voice ]]; then identifier="$identifier.$1"; fi
     plutil -replace CFBundleIdentifier -string "$identifier" "$plist"
-    plutil -replace CFBundleShortVersionString -string "0.4.0" "$plist"
-    plutil -replace CFBundleVersion -string "5" "$plist"
+    plutil -replace CFBundleShortVersionString -string "0.4.1" "$plist"
+    plutil -replace CFBundleVersion -string "6" "$plist"
     for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
         plutil -replace "$key" -string "DJI VoiceKey" "$plist"
     done

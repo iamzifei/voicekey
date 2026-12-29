@@ -18,7 +18,7 @@ extension Hub {
     }
     var settingsSize: NSSize {
         if voice != nil {
-            return NSSize(width: 500, height: 520)
+            return NSSize(width: 530, height: 500)
         }
         let height: CGFloat =
             switch section {
@@ -40,10 +40,12 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            GlassTabs(selection: $hub.section)
-                .padding(.top, 10)
-                .padding(.bottom, 10)
-                .zIndex(1)
+            if hub.voice == nil {
+                GlassTabs(selection: $hub.section)
+                    .padding(.top, 10)
+                    .padding(.bottom, 10)
+                    .zIndex(1)
+            }
             Group {
                 if let voice = hub.voice {
                     // Keep the native forms alive and the toolbar stationary.
@@ -51,7 +53,11 @@ struct SettingsView: View {
                     ZStack {
                         Devices(hub: hub).pane(hub.section == .device)
                         VoiceShortcuts(hub: hub, voice: voice).pane(hub.section == .shortcuts)
-                        Practice(hub: hub).pane(hub.section == .practice)
+                        ScrollView {
+                            Practice(hub: hub).frame(maxWidth: .infinity).padding(.vertical, 16)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .pane(hub.section == .practice)
                     }
                 } else {
                     switch hub.section {
@@ -82,6 +88,8 @@ struct SettingsView: View {
 
 private extension View {
     func pane(_ active: Bool) -> some View {
+        // Avoid changing the enabled environment of every form control on
+        // each pane switch. Bind the practice shortcut to its session below.
         opacity(active ? 1 : 0).allowsHitTesting(active).accessibilityHidden(!active)
     }
 }
@@ -304,12 +312,10 @@ private struct Practice: View {
     @Environment(\.accessibilityReduceMotion) private var reduced
     var body: some View {
         VStack(spacing: 12) {
-            if hub.voice != nil {
+            if let voice = hub.voice {
                 Text("试按配对键").font(.title2.weight(.semibold))
-                if let voice = hub.voice {
-                    Text((hub.preference == .usb ? "DJI Mic Mini 2" : "DJI Mic Mini") + "  ·  实体按键已识别 " + String(voice.hardwarePresses) + " 次")
-                        .monospacedDigit().font(.callout).foregroundStyle(.secondary)
-                }
+                Text("实体按键已识别 \(voice.hardwarePresses) 次")
+                    .monospacedDigit().foregroundStyle(.secondary)
             }
             if hub.practicing {
                 PracticeMic(count: hub.taps, resultIndex: hub.resultIndex, graphics: graphics) {
@@ -360,8 +366,14 @@ private struct Practice: View {
                     .frame(width: 130).tint(.green)
                     .accessibilityLabel("听写麦克风电平")
             }
-            Button("结束试按") { hub.section = .shortcuts }
-                .controlSize(.large)
+            if hub.voice != nil {
+                Button("结束试按") { hub.section = hub.settingsSection }
+                    .controlSize(.large)
+                    .keyboardShortcut(hub.practicing ? .cancelAction : nil)
+                    .help("返回" + hub.settingsSection.title + " (Esc)")
+            } else {
+                Button("结束试按") { hub.section = .shortcuts }.controlSize(.large)
+            }
         }
         .padding(.top, 3)
         .onChange(of: hub.resultIndex) { _, _ in

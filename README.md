@@ -2,11 +2,13 @@
 
 轻按 DJI Mic Mini 2 的配对键，在 Mac 上开始语音输入。说完再按一下，文字留在当前输入框，等你检查后发送。
 
-**[下载 VoiceKey 0.4.0 · DMG](https://github.com/iamzifei/voicekey/releases/download/v0.4.0/VoiceKey-0.4.0.dmg)**　·　[动态演示](https://jamesai.dev/product.html?p=voicekey)　·　[设置与故障排查](Docs/VoiceKey.zh-Hans.md)　·　[校验文件](https://github.com/iamzifei/voicekey/releases/download/v0.4.0/VoiceKey-0.4.0.dmg.sha256)
+**[下载 VoiceKey 0.4.1 · DMG](https://github.com/iamzifei/voicekey/releases/download/v0.4.1/VoiceKey-0.4.1.dmg)**　·　[动态演示](https://jamesai.dev/product.html?p=voicekey)　·　[设置与故障排查](Docs/VoiceKey.zh-Hans.md)　·　[校验文件](https://github.com/iamzifei/voicekey/releases/download/v0.4.1/VoiceKey-0.4.1.dmg.sha256)
 
 [![VoiceKey 的试按界面，点此播放演示](Docs/VoiceKey.webp)](https://jamesai.dev/product.html?p=voicekey)
 
 An open-source macOS menu bar utility for triggering dictation with the pairing button on a DJI Mic Mini or Mini 2 transmitter via the USB receiver. Speech recognition is handled by your input method. The app interface is in Simplified Chinese.
+
+**0.4.1**　点菜单栏麦克风，在面板右上角暂停或继续监听。设置窗口用 macOS 原生工具栏切换「设备」「快捷键」「试按」。试按时按 Esc 即可回到原页。
 
 ## 从第一次按键开始
 

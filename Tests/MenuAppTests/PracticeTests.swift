@@ -8,6 +8,15 @@ private let practiceFolder = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     .appendingPathComponent("Resources/Practice", isDirectory: true)
 
+@Test @MainActor func illustratedPowerButtonCannotSimulateThePairButton() {
+    let size = PracticeMic.simulationSize(mini2: true)
+    let target = CGRect(origin: CGPoint(x: (240 - size.width) / 2, y: 0), size: size)
+    #expect(target.contains(CGPoint(x: 120, y: 96)))
+    #expect(target.contains(CGPoint(x: 178, y: 90)))
+    #expect(!target.intersects(CGRect(x: 170, y: 119, width: 14, height: 30)))
+    #expect(PracticeMic.simulationSize(mini2: false) == CGSize(width: 240, height: 192))
+}
+
 @Test func practiceRotationIsContinuousAndBounded() {
     var last: Float = 0
     for tick in 0...120 {

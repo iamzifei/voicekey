@@ -217,9 +217,13 @@ final class VoiceBridge {
         }
     }
 
+    func clearPracticeFeedback() {
+        practiceOrigin = nil
+    }
+
     func resetPractice(disconnected: Bool = false) {
         hardwarePresses = 0
-        practiceOrigin = nil
+        clearPracticeFeedback()
         if disconnected { lastHardwareTest = nil }
     }
 

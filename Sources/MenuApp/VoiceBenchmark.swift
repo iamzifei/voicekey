@@ -40,14 +40,18 @@
 
             // Alternate mounted panes in an offscreen window. These are CPU
             // update/layout times, not display frame rates or GPU completion.
-            let view = NSHostingView(rootView: SettingsView(hub: hub))
+            let toolbar = VoiceSettingsToolbar(hub: hub)
+            let view = NSHostingView(rootView: SettingsView(hub: hub) { _, _ in
+                toolbar.selectCurrentPane()
+            })
             view.safeAreaRegions = []
             view.sizingOptions = []
             let frame = NSRect(origin: NSPoint(x: -4000, y: -4000), size: hub.settingsSize)
-            let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
+            let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.ignoresMouseEvents = true
             window.contentView = view
+            toolbar.install(on: window)
             window.orderBack(nil)
             try? await Task.sleep(for: .milliseconds(250))
             var panels = [Double]()

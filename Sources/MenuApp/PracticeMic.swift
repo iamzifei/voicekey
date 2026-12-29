@@ -12,10 +12,18 @@ struct PracticeMic: View {
 
     @ViewState private var entered = false
 
+    // AppKit accessibility hit testing uses a rectangular button frame, even
+    // for a SwiftUI path with a hole. End the button above the power cap and
+    // let the artwork extend below it. The original model has one button.
+    static func simulationSize(mini2: Bool) -> CGSize {
+        mini2 ? CGSize(width: 168, height: 114) : CGSize(width: 240, height: 192)
+    }
+
     var body: some View {
         let minimizeMotion = reduced
         let startTurn = entered
         let side: CGFloat = VoiceBridge.isApp ? 1 : -1
+        let target = Self.simulationSize(mini2: side > 0)
         Button(action: tap) {
             Color.clear
                 .frame(width: 240, height: 192)
@@ -36,6 +44,21 @@ struct PracticeMic: View {
                                     .offset(x: side * (58 - (minimizeMotion ? 0 : 2 * amount)), y: -5)
                                     .opacity(amount * min(1, max(0, (angle - 0.68) * 5)))
                             }
+                            .overlay {
+                                // Anchor the two labels to the right-hand caps
+                                // only once the illustrated Mini 2 has turned.
+                                if side > 0 {
+                                    VStack(alignment: .leading, spacing: 13) {
+                                        Self.annotation("配对键", detail: "单击触发", active: true)
+                                        Self.annotation("电源键", detail: "保留原功能", active: false)
+                                    }
+                                    .fixedSize()
+                                    .frame(width: 134, alignment: .leading)
+                                    .offset(x: 130, y: 16)
+                                    .opacity(min(1, max(0, (angle - 0.8) * 5)))
+                                    .accessibilityHidden(true)
+                                }
+                            }
                         } keyframes: { _ in
                             if minimizeMotion {
                                 MoveKeyframe(1)
@@ -54,12 +77,25 @@ struct PracticeMic: View {
                         MoveKeyframe(0)
                     }
                 }
-                .contentShape(.rect(cornerRadius: 26).inset(by: 18))
+                .frame(width: target.width, height: target.height, alignment: .top)
+                .contentShape(.rect(cornerRadius: 12).inset(by: side > 0 ? 0 : 18))
         }
         .buttonStyle(.plain)
+        .frame(width: 240, height: 192, alignment: .top)
         .onAppear { entered = true }
         .accessibilityLabel("试按配对键")
-        .accessibilityHint(VoiceBridge.isApp ? "单击模拟配对键。试按不发送快捷键。" : "可以单击、双击或三击。试按不会发出快捷键。")
+        .accessibilityHint(VoiceBridge.isApp ? "点按可模拟单击。图中上方是配对键，下方电源键保留原功能。试按不发送快捷键。" : "可以单击、双击或三击。试按不会发出快捷键。")
+    }
+
+    private nonisolated static func annotation(_ title: String, detail: String, active: Bool) -> some View {
+        HStack(spacing: 8) {
+            Capsule().frame(width: 36, height: 1)
+                .foregroundStyle(active ? Color.accentColor : .secondary)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.headline)
+                Text(detail).font(.callout).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

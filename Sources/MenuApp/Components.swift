@@ -16,8 +16,10 @@ struct Keycaps: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.085), lineWidth: 0.6))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(shortcut.spoken)
+        // "Space" and its localized names are a single key. Keeping the
+        // whole chord together lets the surrounding row allocate it room.
+        .fixedSize()
+        .accessibilityRepresentation { Text(shortcut.spoken) }
     }
 }
 

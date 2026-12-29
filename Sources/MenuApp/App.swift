@@ -23,12 +23,12 @@ struct MenuApplication: App {
             Image(systemName: app.hub.paused ? "mic.slash" : "mic.fill")
                 .symbolRenderingMode(.monochrome)
                 .accessibilityLabel((app.hub.voice == nil ? "配对键" : "DJI VoiceKey") + "，" + app.hub.status)
-                .help(app.hub.voice == nil ? "配对键" : "DJI VoiceKey · 打开设置")
+                .help(app.hub.voice == nil ? "配对键" : "DJI VoiceKey · " + app.hub.status)
         }
         .menuBarExtraStyle(.window)
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("设置…") { app.show(app.hub.section) }
+                Button("设置…") { app.show(app.hub.settingsSection) }
                     .keyboardShortcut(",", modifiers: .command)
             }
         }
@@ -91,7 +91,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         // Avoid muting the remote by reopening a previously closed test.
-        show(hub.voice != nil && hub.section == .practice && !hub.practicing ? .device : hub.section)
+        show(hub.practicing ? hub.section : hub.settingsSection)
         return true
     }
 
@@ -103,7 +103,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return menu
     }
 
-    @objc private func openDevice() { show(.device) }
+    @objc private func openDevice() { show(hub.settingsSection) }
     @objc private func openShortcuts() { show(.shortcuts) }
 
     func show(_ section: Hub.Section) {
@@ -112,12 +112,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
         hub.editing = nil
         hub.shortcutIssue = nil
         if window == nil {
+            let nativeToolbar = hub.voice != nil
             let panel = NSWindow(
                 contentRect: NSRect(origin: .zero, size: hub.settingsSize),
-                styleMask: [.titled, .closable, .fullSizeContentView],
+                styleMask: nativeToolbar ? [.titled, .closable] : [.titled, .closable, .fullSizeContentView],
                 backing: .buffered, defer: false)
-            panel.titleVisibility = .hidden
-            panel.titlebarAppearsTransparent = true
+            if !nativeToolbar {
+                panel.titleVisibility = .hidden
+                panel.titlebarAppearsTransparent = true
+            }
             panel.isReleasedWhenClosed = false
             panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             panel.isMovableByWindowBackground = true
@@ -126,6 +129,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let view = NSHostingView(
                 rootView: SettingsView(hub: hub) { [weak panel] title, size in
                     guard let panel else { return }
+                    if let toolbar = panel.toolbar as? VoiceSettingsToolbar {
+                        toolbar.selectCurrentPane()
+                        return
+                    }
                     panel.title = title
                     // Keep the title bar and tabs stationary as the pane changes.
                     var frame = panel.frame
@@ -137,6 +144,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSWindowDelegate {
             view.safeAreaRegions = []
             view.sizingOptions = []
             panel.contentView = view
+            if nativeToolbar { VoiceSettingsToolbar(hub: hub).install(on: panel) }
             panel.center()
             panel.setFrameAutosaveName("SettingsFrame")
             window = panel

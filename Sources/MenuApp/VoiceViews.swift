@@ -36,10 +36,13 @@ private struct GestureRow: View {
                 .foregroundStyle(active ? Color.accentColor : .secondary)
                 .frame(minWidth: 60, alignment: .leading)
             Text(binding.action.rawValue)
-            Spacer(minLength: 12)
+            Spacer(minLength: 4)
             if let key = binding.key(for: speech) { Keycaps(shortcut: key) }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityRepresentation {
+            let key = binding.key(for: speech).map { "，" + $0.spoken } ?? ""
+            Text(gesture.spokenPress + "，" + binding.action.rawValue + key)
+        }
     }
 }
 
@@ -49,45 +52,87 @@ struct VoiceMenu: View {
     let open: (Hub.Section) -> Void
     @ViewState private var target = VoiceScope.general
 
+    private func edit(_ pane: Hub.Section) {
+        voice.scope = target
+        open(pane)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(voice.profile.name).font(.headline)
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                Image(systemName: hub.paused ? "mic.slash" : "mic.fill")
+                    .font(.title2)
+                    .foregroundStyle(hub.ready ? Color.accentColor : .secondary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(voice.profile.name).font(.headline)
+                    Text(hub.practicing ? "试按中 · 不发送快捷键" : hub.status)
+                        .font(.callout).foregroundStyle(.secondary)
+                }
                 Spacer()
-                Text(target.rawValue).foregroundStyle(.secondary)
+                Button(hub.paused ? "继续监听" : "暂停监听") { hub.paused.toggle() }
             }
-            .padding(.vertical, 4)
-            ForEach(hub.controlMode == .keyboard ? TapAction.allCases : [.dictate], id: \.self) { gesture in
+            .padding(.horizontal, 6)
+            if !hub.paused, let reason = hub.voiceBlocker ?? voice.issue {
                 Button {
-                    voice.scope = target
-                    open(.shortcuts)
+                    if hub.voiceBlocker != nil { open(.device) } else { edit(.shortcuts) }
+                } label: {
+                    HStack {
+                        Label(reason, systemImage: "exclamationmark.circle")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 6).frame(minHeight: 28)
+                }
+                .buttonStyle(HoverStyle())
+                .accessibilityHint("打开对应的设置")
+            }
+            Divider()
+            HStack {
+                Text(voice.singleSpeech ? "所有应用" : target.rawValue)
+                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                Spacer()
+                Button("快捷键…") { edit(.shortcuts) }.buttonStyle(.link)
+            }
+            .padding(.horizontal, 6)
+            ForEach(hub.visibleGestures, id: \.self) { gesture in
+                Button {
+                    edit(.shortcuts)
                 } label: {
                     GestureRow(
                         gesture: gesture, binding: voice.mapping.binding(gesture, in: target),
                         speech: voice.shortcut, active: hub.taps == gesture.rawValue
                     )
-                    .frame(minHeight: 27).contentShape(.rect)
+                    .padding(.horizontal, 6)
+                    .frame(minHeight: 28)
                 }
                 .buttonStyle(HoverStyle())
                 .help("编辑" + gesture.spokenPress + "动作")
             }
-            if !hub.paused, let note = hub.voiceBlocker ?? voice.issue ?? voice.lastEvent {
-                Text(note).font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            if !hub.paused, hub.voiceBlocker == nil, voice.issue == nil, let event = voice.lastEvent {
+                Text("最近操作 · " + event).font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 6)
             }
-            HStack {
-                Button("试按…") {
-                    voice.scope = target; open(.practice)
+            Divider()
+            HStack(spacing: 8) {
+                if hub.practicing {
+                    Button("结束试按") { open(hub.settingsSection) }
+                } else {
+                    Button("试按…") { edit(.practice) }
                 }
+                Button("设置…") { open(hub.settingsSection) }
+                    .keyboardShortcut(",", modifiers: .command)
+                    .help("打开设置 (⌘,)")
                 Spacer()
-                Button("快捷键…") {
-                    voice.scope = target; open(.shortcuts)
-                }
+                Button("退出") { NSApp.terminate(nil) }
+                    .keyboardShortcut("q", modifiers: .command)
+                    .help("退出 DJI VoiceKey (⌘Q)")
             }
-            .padding(.top, 4)
+            .padding(.horizontal, 4)
         }
-        .frame(width: 252)
-        .padding(8)
+        .frame(minWidth: 302, idealWidth: 318, maxWidth: 360)
+        .padding(5)
         .onAppear { target = VoiceScope(bundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier) }
     }
 }
@@ -100,29 +145,33 @@ struct VoiceOverview: View {
         Section {
             HStack(spacing: 12) {
                 Image(nsImage: NSApplication.shared.applicationIconImage)
-                    .resizable().frame(width: 58, height: 58).accessibilityHidden(true)
+                    .resizable().frame(width: 54, height: 54).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    // USB identifiers do not identify the transmitter generation.
-                    Text(hub.preference == .usb ? "DJI Mic Mini 2" : "DJI Mic Mini")
+                    // The Mini receiver cannot distinguish the two generations.
+                    Text(hub.preference == .usb ? "DJI Mic 接收器" : "DJI Mic Mini")
                         .font(.title2.weight(.semibold))
-                        .help("USB 版使用 Mic Mini 2 示意图，接收器无法报告发射器代际。")
                     if let reason = hub.voiceBlocker ?? voice.issue {
                         Label(reason, systemImage: hub.paused ? "pause.circle" : "exclamationmark.circle")
+                            .fixedSize(horizontal: false, vertical: true)
                             .foregroundStyle(.secondary).font(.callout)
                     } else {
-                        Label(hub.link == .usb ? "正在监听 USB 按键" : "正在监听蓝牙按键",
-                              systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green).font(.callout)
+                        Label {
+                            Text(hub.link == .usb ? "正在监听 USB 按键" : "正在监听蓝牙按键")
+                        } icon: {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        }
+                        .font(.callout)
                     }
                 }
                 Spacer()
                 Button("试按…") { hub.section = .practice }
+                    .help("检查配对键，不发送快捷键")
             }
-            .padding(.vertical, 3)
-            LabeledContent("语音输入") {
-                Text(voice.profile.name)
-                Keycaps(shortcut: voice.shortcut)
-                Button("更改…") { hub.section = .shortcuts }
+            if let test = voice.lastHardwareTest {
+                LabeledContent("最近实体试按", value: test)
+            }
+            if let event = voice.lastEvent {
+                LabeledContent("最近操作", value: event)
             }
         }
     }
@@ -144,6 +193,12 @@ struct VoiceAudio: View {
 
     var body: some View {
         Section {
+            LabeledContent("语音输入") {
+                Text(voice.profile.name)
+                Keycaps(shortcut: voice.shortcut)
+                Button("更改…") { hub.section = .shortcuts }
+                    .accessibilityLabel("更改输入法和语音快捷键")
+            }
             if hub.preference == .usb {
                 LabeledContent("USB 麦克风") {
                     Text(hub.audio.receiver?.name ?? "未检测到")
@@ -164,25 +219,20 @@ struct VoiceAudio: View {
                     }
                 }
             }
-            Toggle("在程序坞中显示", isOn: $hub.showInDock)
-                .help("打开后也可在 Dock 右键选择设置。菜单栏的麦克风会一直保留。")
-            Toggle("登录时打开", isOn: $hub.openAtLogin)
-            if let test = voice.lastHardwareTest {
-                LabeledContent("最近实体试按", value: test)
-            }
-            if let event = voice.lastEvent {
-                LabeledContent("最近操作", value: event)
-            }
         } footer: {
             if hub.preference == .usb {
                 Text(voice.profile.microphoneInstructions(hub.audio.receiver?.name))
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(
-                    hub.audio.inputReady
-                        ? "请在输入法中选择「听写麦克风」，保持系统默认音源不变。"
-                        : "蓝牙直连需要驱动。将 DictationInput.driver 复制到 /Library/Audio/Plug-Ins/HAL/，如未加载请重启 Mac。")
+                Text(hub.audio.inputReady
+                    ? "请在输入法中选择「听写麦克风」，保持系统默认音源不变。"
+                    : "蓝牙直连需要驱动。将 DictationInput.driver 复制到 /Library/Audio/Plug-Ins/HAL/，如未加载请重启 Mac。")
             }
+        }
+        Section {
+            Toggle("登录时打开", isOn: $hub.openAtLogin)
+            Toggle("在程序坞中显示", isOn: $hub.showInDock)
+                .help("打开后也可在 Dock 右键选择设置。菜单栏的麦克风会一直保留。")
         }
     }
 }
@@ -207,9 +257,8 @@ struct VoiceShortcuts: View {
             Picker("语音输入法", selection: source) {
                 ForEach(VoiceProfile.allCases, id: \.self) { Text($0.name).tag($0) }
             }
-            .pickerStyle(.segmented)
             .disabled(hub.editing != nil)
-            LabeledContent("免按快捷键") {
+            LabeledContent("语音快捷键") {
                 Button {
                     record(.dictate, action: false)
                 } label: {
@@ -220,13 +269,17 @@ struct VoiceShortcuts: View {
                     }
                 }
                 .accessibilityLabel("录入语音快捷键")
-                .accessibilityValue(voice.shortcut.spoken)
+                .accessibilityValue(hub.editing != nil && !voice.recordingAction
+                    ? "请按下快捷键，按 Esc 取消" : voice.shortcut.spoken)
                 .help("点击录入，Esc 取消")
                 .disabled(voice.recordingAction && hub.editing != nil)
                 if voice.shortcut != voice.profile.preset {
                     Button("还原") {
-                        hub.editing = nil; _ = voice.save(voice.profile.preset)
+                        hub.editing = nil
+                        hub.shortcutIssue = nil
+                        _ = voice.save(voice.profile.preset)
                     }
+                    .disabled(hub.editing != nil)
                 }
                 InputSettingsButton(profile: voice.profile)
             }
@@ -242,7 +295,11 @@ struct VoiceShortcuts: View {
                         }
                     }
                 }
-                Text(voice.profile.instructions).fixedSize(horizontal: false, vertical: true)
+                if hub.editing != nil && !voice.recordingAction {
+                    recordingHint
+                } else {
+                    Text(voice.profile.instructions).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -252,15 +309,15 @@ struct VoiceShortcuts: View {
         let own = voice.mapping.override(gesture, in: voice.scope)
         let recording = hub.editing == gesture && voice.recordingAction
         HStack(spacing: 8) {
-            Text(hub.physical ? "配对键单击" : gesture.pressLabel)
-                .accessibilityLabel(hub.physical ? "配对键单击" : gesture.spokenPress)
+            Text(gesture == .dictate ? "配对键单击" : gesture.pressLabel)
+                .accessibilityLabel(gesture == .dictate ? "配对键单击" : gesture.spokenPress)
                 .foregroundStyle(recording ? Color.accentColor : .primary)
             if own == nil && voice.scope != .general {
                 Text("沿用通用").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             if recording {
-                Button("按下快捷键…") { record(gesture, action: true) }.foregroundStyle(.tint)
+                Button("取消录入") { record(gesture, action: true) }
             } else if let key = selected.key(for: voice.shortcut) {
                 Keycaps(shortcut: key)
             }
@@ -268,6 +325,7 @@ struct VoiceShortcuts: View {
                 Button(voice.scope == .general ? "恢复默认" : "沿用通用") {
                     voice.assign(nil, to: gesture)
                 }
+                .disabled(own == nil)
                 Divider()
                 ForEach(VoiceAction.allCases.filter { $0.allowed(in: voice.scope) }, id: \.self) { action in
                     Button {
@@ -295,24 +353,28 @@ struct VoiceShortcuts: View {
         .frame(minHeight: 26)
     }
 
-    private var advice: String {
-        if let issue = hub.shortcutIssue { return issue }
-        if hub.editing != nil { return "请按下快捷键，或按 Esc 取消录入。" }
-        if voice.singleSpeech { return "所有应用均用配对键开关语音。其他映射已保留。" }
-        if hub.physical {
-            if voice.offerUndo && voice.mapping.binding(.dictate, in: voice.scope).action == .voice {
-                return "文字上屏后，看到提示可再按一次撤销。提示持续 3 秒。撤销范围由当前应用决定。"
-            }
-            return "轻按右侧上方的配对键。不要快速连按或长按。"
+    @ViewBuilder private var recordingHint: some View {
+        if let issue = hub.shortcutIssue {
+            Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(.primary)
+        } else {
+            Text("请按下快捷键，或按 Esc 取消录入。")
         }
-        if voice.mapping.voiceOnly(in: voice.scope) { return "当前应用只使用配对键单击，松开即触发语音。" }
-        let actions = TapAction.allCases.map { voice.mapping.binding($0, in: voice.scope).action }
-        if actions.contains(.submit) || actions.contains(.newLine) {
-            return "回车可能直接发送消息。请在空白输入框确认对应操作。"
+    }
+
+    @ViewBuilder private var guidance: some View {
+        if hub.editing != nil && voice.recordingAction {
+            recordingHint
+        } else if let warning = hub.shortcutWarning {
+            Label(warning, systemImage: "exclamationmark.triangle").foregroundStyle(.primary)
+        } else if voice.singleSpeech {
+            Text("所有应用都用配对键单击开关语音。切回其他方式可恢复原有设置。")
+        } else if hub.physical {
+            Text("轻按一次发射器的配对键。电源键保留设备原有功能。")
+        } else if voice.mapping.voiceOnly(in: voice.scope) {
+            Text("当前应用仅使用配对键单击开关语音。")
+        } else {
+            Text("按住 ⌘ 或 ⇧，单击配对键，再松开键盘按键。")
         }
-        if actions.contains(.interrupt) { return "Ctrl + C 可能立即中断 Rex 里的前台任务。" }
-        if voice.scope == .rex { return "终端中的撤销效果取决于当前程序。在 Rex 运行的 Codex CLI 使用这组设置。" }
-        return "按住 ⌘ 或 ⇧，轻按一次发射器的配对键，再松开键盘按键。"
     }
 
     var body: some View {
@@ -324,32 +386,29 @@ struct VoiceShortcuts: View {
                         Text($0.rawValue).tag($0)
                     }
                 }
-                .pickerStyle(.segmented)
                 .disabled(hub.editing != nil)
                 if voice.singleSpeech {
                     GestureRow(gesture: .dictate, binding: .init(action: .voice), speech: voice.shortcut)
-                    Button("试按…") { hub.section = .practice }
                 } else {
-                    Picker("应用", selection: $voice.scope) {
+                    Picker("适用应用", selection: $voice.scope) {
                         ForEach(VoiceScope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .disabled(hub.editing != nil)
-                    if hub.physical {
-                        editor(.dictate)
-                        if voice.mapping.binding(.dictate, in: voice.scope).action == .voice {
-                            Toggle("所有应用听写后提示撤销", isOn: $voice.offerUndo)
-                                .help("仅在可确认语音结束和字数增加时显示提示。不会读取文字内容。")
-                        }
-                    } else {
-                        ForEach(TapAction.allCases, id: \.self) { editor($0) }
-                    }
-                    LabeledContent(hub.physical ? "试按时不发送快捷键" : "发射器配对键") {
-                        Button("试按…") { hub.section = .practice }
-                    }
+                    ForEach(hub.visibleGestures, id: \.self) { editor($0) }
                 }
             } footer: {
-                Text(advice).fixedSize(horizontal: false, vertical: true)
+                guidance.fixedSize(horizontal: false, vertical: true)
+            }
+            if hub.physical {
+                Section {
+                    Toggle("听写后提示撤销", isOn: $voice.offerUndo)
+                        .toggleStyle(.switch)
+                        .help("仅在可确认语音结束和字数增加时显示提示。不会读取文字内容。")
+                } footer: {
+                    Text("适用于所有将单击设为「语音开关」的应用。提示出现后，3 秒内再按一次配对键可撤销。")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .formStyle(.grouped)
@@ -363,16 +422,23 @@ struct VoiceShortcuts: View {
 
 struct VoicePractice: View {
     let hub: Hub
-    @Bindable var voice: VoiceBridge
+    let voice: VoiceBridge
+
+    private var scope: Binding<VoiceScope> {
+        Binding(get: { voice.scope }, set: { hub.selectPracticeScope($0) })
+    }
+
     var body: some View {
-        VStack(spacing: 8) {
-            Picker("模拟前台应用", selection: $voice.scope) {
-                ForEach(VoiceScope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        VStack(spacing: 10) {
+            if !voice.singleSpeech {
+                Picker("模拟应用", selection: scope) {
+                    ForEach(VoiceScope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented).labelsHidden()
             if hub.controlMode == .keyboard {
                 HStack(spacing: 8) {
-                    ForEach(TapAction.allCases, id: \.self) { gesture in
+                    ForEach(hub.visibleGestures, id: \.self) { gesture in
                         Button(gesture.pressLabel) {
                             switch gesture {
                             case .dictate: hub.tap(simulating: [])
@@ -384,24 +450,28 @@ struct VoicePractice: View {
                     }
                 }
             }
-            if let gesture = TapAction(rawValue: hub.taps) ?? hub.result {
-                GestureRow(
-                    gesture: gesture, binding: voice.mapping.binding(gesture, in: voice.scope),
-                    speech: voice.shortcut, active: true
-                )
-                .frame(height: 26)
-            } else {
-                Text(hub.preference == .usb ? "轻按右侧上方的配对键" : "轻按发射器的配对键")
-                    .font(.headline).frame(height: 26)
-            }
-            if hub.result != nil, let origin = voice.practiceOrigin {
-                Text(origin + " · 未发送快捷键").foregroundStyle(.secondary)
-            } else if hub.physical {
-                Text("按一下立即松手。试按不会发送快捷键。").foregroundStyle(.secondary)
-            } else {
-                Text(voice.singleSpeech ? "点屏幕上的麦克风仅模拟单击。" : "可同时按住 ⌘ 或 ⇧。试按不会发送快捷键。").foregroundStyle(.secondary)
+            GroupBox {
+                VStack(spacing: 5) {
+                    if let gesture = TapAction(rawValue: hub.taps) ?? hub.result {
+                        GestureRow(
+                            gesture: gesture, binding: voice.mapping.binding(gesture, in: voice.scope),
+                            speech: voice.shortcut, active: true
+                        )
+                        .frame(minHeight: 24)
+                    } else {
+                        Text(hub.link == nil ? "点按图中上方的配对键模拟单击" : "轻按发射器的配对键，或点按图中的配对键")
+                            .font(.headline).frame(minHeight: 24)
+                    }
+                    if hub.result != nil, let origin = voice.practiceOrigin {
+                        Text(origin + " · 未发送快捷键").foregroundStyle(.secondary)
+                    } else {
+                        Text(hub.link == nil ? hub.status + " · 仅屏幕模拟" : "试按期间不会发送快捷键")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity).padding(6)
             }
         }
-        .frame(width: 350)
+        .frame(width: 380)
     }
 }

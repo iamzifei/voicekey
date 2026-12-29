@@ -162,12 +162,31 @@ final class Hub {
         }
     }
     var physical: Bool { controlMode == .physical }
+    var visibleGestures: [TapAction] { controlMode == .keyboard ? TapAction.allCases : [.dictate] }
+
+    /// Evaluate only gestures the chosen mode can run. A hidden Command
+    /// mapping must not mask the warning for a plain press, or vice versa.
+    var shortcutWarning: String? {
+        guard let voice else { return nil }
+        let actions = visibleGestures.map { voice.mapping.binding($0, in: voice.scope).action }
+        if actions.contains(.submit) || actions.contains(.newLine) {
+            return "回车可能直接发送消息。请先在空白输入框中试用。"
+        }
+        if actions.contains(.interrupt) { return "Control + C 会中断 Rex 中的前台任务。" }
+        return nil
+    }
     var editing: TapAction? { didSet { input.cancel(); undoPrompt.reset() } }
     var shortcutIssue: String?
+    // Practice temporarily suppresses posting. Restoring it on launch would
+    // silently disable the remote, so remember the settings pane it came from.
+    private(set) var settingsSection: Section
     var section: Section {
         didSet {
             guard section != oldValue else { return }
-            defaults.set(section.rawValue, forKey: "lastPane")
+            if voice == nil || section != .practice {
+                settingsSection = section
+                defaults.set(section.rawValue, forKey: "lastPane")
+            }
             editing = nil
             shortcutIssue = nil
             practicing = section == .practice
@@ -185,7 +204,9 @@ final class Hub {
         dockVisible = voiceMode && defaults.bool(forKey: "voice.dock")
         update = SoftwareUpdate(defaults: defaults)
         let previous = Section(rawValue: defaults.string(forKey: "lastPane") ?? "") ?? .device
-        section = voiceMode && previous == .practice ? .device : previous
+        let initial: Section = voiceMode && previous == .practice ? .device : previous
+        settingsSection = initial
+        section = initial
         preference = Preference(rawValue: defaults.string(forKey: "link") ?? "") ?? (voiceMode ? .usb : .automatic)
         transmitter = defaults.string(forKey: "transmitter") ?? ""
         pace = Pace(rawValue: defaults.integer(forKey: "pace")) ?? (voiceMode ? .fast : .normal)
@@ -259,7 +280,9 @@ final class Hub {
         if let link { return link == .usb ? String(localized: "USB 已连接") : String(localized: "蓝牙已连接") }
         if preference == .usb || (usbAttached && preference != .bluetooth) {
             if usbState == .busy { return String(localized: "USB 被占用") }
-            if usbState == .needsAccess { return String(localized: "USB 未授权") }
+            if usbState == .needsAccess || (voice != nil && usbAttached && !usbAccess) {
+                return String(localized: "USB 未授权")
+            }
             if usbAttached { return String(localized: "USB 连接中") }
             return String(localized: "USB 未连接")
         }
@@ -343,7 +366,7 @@ final class Hub {
         }
         input.onResult = { [weak self] gesture, focus in
             guard let self else { return }
-            if self.physical && gesture != .dictate { return }
+            if self.voice != nil && self.controlMode != .keyboard && gesture != .dictate { return }
             if self.practicing {
                 if let source = self.input.lastSource {
                     self.voice?.recordPractice(gesture, from: source)
@@ -652,6 +675,16 @@ final class Hub {
     func tap(simulating flags: CGEventFlags? = nil) {
         guard practicing else { return }
         input.previewTap(simulating: flags)
+    }
+
+    /// A completed press belongs to the app chosen when it occurred. Clear
+    /// that feedback on scope changes, keeping the real device count intact.
+    func selectPracticeScope(_ scope: VoiceScope) {
+        guard let voice, practicing, voice.scope != scope else { return }
+        input.cancel()
+        result = nil
+        voice.clearPracticeFeedback()
+        voice.scope = scope
     }
 
     func setLogin(_ enabled: Bool) {

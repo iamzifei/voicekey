@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import RemoteCore
@@ -26,6 +27,102 @@ private func withVoice(_ body: (Hub, VoiceBridge, UserDefaults) throws -> Void) 
             #expect(actions == [.voice, .undo, .cancel])
             #expect(!actions.contains(.submit))
         }
+    }
+}
+
+@MainActor @Test func nativeSettingsToolbarTracksThePaneAndCancelsRecording() throws {
+    try withVoice { hub, _, _ in
+        // Exercise the real selectors without activating a window or
+        // installing an event monitor in another application.
+        _ = NSApplication.shared
+        let toolbar = VoiceSettingsToolbar(hub: hub)
+        let window = NSWindow(contentRect: .init(origin: .zero, size: hub.settingsSize),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        toolbar.install(on: window)
+        #expect(!toolbar.allowsUserCustomization && !toolbar.allowsDisplayModeCustomization)
+        #expect(window.toolbarStyle == .preference)
+        #expect(toolbar.toolbarImmovableItemIdentifiers(toolbar) == Set(toolbar.items.map(\.itemIdentifier)))
+        #expect(toolbar.items.map(\.label) == Hub.Section.allCases.map(\.title))
+        #expect(toolbar.items.allSatisfy { $0.image != nil })
+        for (pane, item) in zip(Hub.Section.allCases, toolbar.items) {
+            if pane == .practice { hub.editing = .dictate }
+            let action = try #require(item.action)
+            let handled = NSApp.sendAction(action, to: item.target, from: item)
+            #expect(handled && hub.section == pane)
+            toolbar.selectCurrentPane()
+            #expect(toolbar.selectedItemIdentifier == item.itemIdentifier)
+            #expect(window.title == pane.title)
+        }
+        #expect(hub.editing == nil && hub.practicing)
+    }
+}
+
+@MainActor @Test func practiceReturnsToLastSettingsPaneEvenAfterRelaunch() throws {
+    try withVoice { hub, _, defaults in
+        for section in [Hub.Section.shortcuts, .device] {
+            hub.section = section
+            hub.section = .practice
+            #expect(hub.practicing && hub.settingsSection == section)
+            let restored = Hub(defaults: defaults, voiceMode: true)
+            #expect(restored.section == section && !restored.practicing)
+            hub.section = hub.settingsSection
+            #expect(!hub.practicing && hub.section == section)
+        }
+    }
+}
+
+@MainActor @Test func practiceScopeDoesNotRelabelAnEarlierPress() throws {
+    try withVoice { hub, voice, _ in
+        hub.prepareControls { [] }
+        hub.section = .practice
+        hub.tap(simulating: [])
+        #expect(voice.practiceOrigin == "屏幕模拟")
+        hub.selectPracticeScope(.general)
+        #expect(hub.result == .dictate)
+        voice.recordPractice(.dictate, from: .usb)
+        hub.selectPracticeScope(.rex)
+        #expect(voice.scope == .rex && hub.result == nil && voice.practiceOrigin == nil)
+        #expect(voice.hardwarePresses == 1 && voice.lastHardwareTest == "USB 实体键 · 单击")
+        hub.section = .shortcuts
+        hub.selectPracticeScope(.wechat)
+        #expect(voice.scope == .rex && voice.count == 0)
+    }
+}
+
+@MainActor @Test func shortcutWarningsFollowOnlyAvailableActions() throws {
+    try withVoice { hub, voice, _ in
+        for (scope, action) in [(VoiceScope.wechat, VoiceAction.submit), (.codex, .newLine), (.rex, .interrupt)] {
+            voice.scope = scope
+            voice.assign(.init(action: action), to: .dictate)
+            #expect(hub.visibleGestures == [.dictate])
+            #expect(hub.shortcutWarning != nil)
+            voice.assign(nil, to: .dictate)
+            voice.assign(.init(action: action), to: .send)
+            #expect(hub.shortcutWarning == nil)
+            hub.controlMode = .keyboard
+            #expect(hub.visibleGestures == TapAction.allCases)
+            #expect(hub.shortcutWarning != nil)
+            hub.controlMode = .speech
+            #expect(hub.visibleGestures == [.dictate])
+            #expect(hub.shortcutWarning == nil)
+            hub.controlMode = .physical
+        }
+        #expect(voice.count == 0)
+    }
+}
+
+@MainActor @Test func practiceDoesNotShowHiddenModifierActions() throws {
+    try withVoice { hub, voice, _ in
+        hub.prepareControls { [] }
+        hub.section = .practice
+        for mode in [Hub.ControlMode.physical, .speech, .keyboard] {
+            hub.controlMode = mode
+            hub.tap(simulating: .maskCommand)
+            #expect(hub.result == (mode == .keyboard ? .send : nil))
+        }
+        #expect(voice.count == 0 && voice.hardwarePresses == 0)
     }
 }
 
