@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "DJI Mic Mini의 페어링 버튼을 감지합니다. 받아쓰기 마이크가 사용 중일 때만 오디오를 디코딩합니다.";
+"NSMicrophoneUsageDescription" = "받아쓰기 마이크가 사용 중이고 USB 오디오가 필요할 때만 연결된 DJI 수신기에서 읽습니다. 내장 마이크는 사용하지 않습니다.";
+"NSAccessibilityUsageDescription" = "현재 앱에 선택한 단축키를 보내고 포커스가 바뀌면 동작을 취소합니다.";
+"NSInputMonitoringUsageDescription" = "USB 모드에서만 DJI 수신기의 페어링 버튼을 읽습니다.";

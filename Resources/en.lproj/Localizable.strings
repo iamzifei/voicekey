@@ -1,0 +1,195 @@
+/* Menu bar */
+"配对键，%@" = "Pairing button, %@";
+"设置…" = "Settings…";
+
+/* Navigation */
+"设置页" = "Settings pages";
+
+/* Menu */
+"更改%@快捷键" = "Change shortcut for %@";
+"启动监听" = "Start Listening";
+"暂停监听" = "Pause Listening";
+"设备设置" = "Device Settings";
+"设置" = "Settings";
+"退出" = "Quit";
+
+/* Settings */
+"好" = "OK";
+"蓝牙" = "Bluetooth";
+"允许访问…" = "Allow Access…";
+"允许蓝牙访问" = "Allow Bluetooth Access";
+"重新连接" = "Reconnect";
+"连接…" = "Connect…";
+"打开蓝牙设置以连接发射器" = "Open Bluetooth settings to connect the transmitter";
+"连接方式" = "Connection";
+"蓝牙优先" = "Prefer Bluetooth";
+"仅蓝牙" = "Bluetooth Only";
+"仅 USB" = "USB Only";
+"发射器" = "Transmitter";
+"自动选择" = "Automatic";
+"已选发射器不在附近" = "Selected transmitter out of range";
+"USB 接收器" = "USB Receiver";
+"已暂停" = "Paused";
+"未连接" = "Not connected";
+"允许输入监控…" = "Allow Input Monitoring…";
+"重试连接" = "Retry Connection";
+"已连接" = "Connected";
+"已接入" = "Attached";
+"辅助功能" = "Accessibility";
+"允许辅助功能访问" = "Allow Accessibility Access";
+"听写麦克风" = "Dictation Mic";
+"重新检查" = "Check Again";
+"修复说明" = "Repair Guide";
+"USB 音频转接" = "USB Audio";
+"允许麦克风访问…" = "Allow Microphone Access…";
+"登录时打开" = "Open at Login";
+"更新音频组件需要管理员授权。系统可能要在下次重启后才能加载新版本。" = "Updating the audio plug-in requires administrator approval. You may need to restart your Mac later.";
+"已允许" = "Allowed";
+"按下快捷键…" = "Press a shortcut…";
+"更改%@%@快捷键" = "Change shortcut for %@, %@";
+"请按下快捷键，按 Esc 取消" = "Press a shortcut or Esc to cancel";
+"点击录入，Esc 取消" = "Click to record. Press Esc to cancel.";
+"配对键" = "Pairing button";
+"按下组合键，或轻点一个修饰键。按 Esc 取消。" = "Press a key combination or tap a modifier. Press Esc to cancel.";
+"点击右侧按键更改。请将全局听写快捷键也设为 %@，选择按一次开始、再按一次结束。" = "Click a shortcut to change it. Set global dictation to %@. Press once to start and again to stop.";
+"连击间隔" = "Press interval";
+"快 · 320 ms" = "Fast · 320 ms";
+"标准 · 400 ms" = "Standard · 400 ms";
+"慢 · 600 ms" = "Slow · 600 ms";
+"恢复默认快捷键" = "Restore Defaults";
+"试按…" = "Practice…";
+"双击后会多等 110 毫秒，给第三击留出时间。听写结束后，等文字出现再双击发送。" = "A double press allows 110 ms for a third press. Wait for the text to appear before sending.";
+"听写麦克风电平" = "Dictation mic level";
+"结束试按" = "Done";
+"识别为%@，%@" = "Detected %@, %@";
+
+/* Practice */
+"试按配对键" = "Try the Pairing Button";
+"可以单击、双击或三击。试按不会发出快捷键。" = "Press once, twice or three times. Practice sends no shortcuts.";
+
+/* Software update */
+"软件更新" = "Software Update";
+"版本 %@，查看发行说明" = "Version %@, view release notes";
+"查看发行说明" = "View Release Notes";
+"已是最新" = "Up to date";
+"检查更新" = "Check for Updates";
+"正在检查" = "Checking…";
+"含音频组件" = "Includes audio plug-in";
+"更新" = "Update";
+"迁移说明" = "Migration Guide";
+"等待空闲" = "Waiting for idle";
+"取消" = "Cancel";
+"正在核对版本" = "Verifying version…";
+"正在构建并安装" = "Building and installing…";
+"等待空闲后重新打开" = "Waiting to reopen";
+"正在重新打开" = "Reopening…";
+"重试" = "Retry";
+"复制诊断信息" = "Copy Diagnostics";
+
+/* Actions */
+"听写" = "Dictate";
+"发送" = "Send";
+"撤销" = "Undo";
+"单击" = "Single";
+"双击" = "Double";
+"三击" = "Triple";
+
+/* Tabs */
+"设备" = "Device";
+"快捷键" = "Shortcuts";
+"试按" = "Practice";
+
+/* Connections */
+"未授权" = "Not allowed";
+"音频占用中" = "Audio in use";
+"蓝牙已关闭" = "Bluetooth off";
+"请选择发射器" = "Select a transmitter";
+"连接中…" = "Connecting…";
+"重连中…" = "Reconnecting…";
+"不支持此通道" = "Unsupported channel";
+"USB 已连接" = "USB connected";
+"蓝牙已连接" = "Bluetooth connected";
+"USB 被占用" = "USB in use";
+"USB 未授权" = "USB not allowed";
+"USB 连接中" = "Connecting USB…";
+"USB 未连接" = "USB disconnected";
+"蓝牙未授权" = "Bluetooth not allowed";
+
+/* Audio and device guidance */
+"系统设备名称：%@" = "System device name: %@";
+"待机" = "Ready";
+"蓝牙输入中" = "Bluetooth in use";
+"USB 输入中" = "USB in use";
+"静音" = "Silent";
+"音频传输暂时中断（%@），将自动重试。" = "Audio interrupted (%@). Retrying automatically.";
+"请检查接收器与 USB 数据线。" = "Check the receiver and the USB data cable.";
+"允许向当前输入框发送快捷键。" = "Allow shortcuts to be sent to the active text field.";
+"允许输入监控以读取接收器的配对键。" = "Allow Input Monitoring to use the receiver’s pairing button.";
+"其他程序正在使用接收器的配对键，稍后自动重试。" = "Another app is using the pairing button. Retrying automatically.";
+"用数据线将接收器接入这台 Mac。" = "Connect the receiver to your Mac with a USB data cable.";
+"其他应用正在使用 DJI 蓝牙通话音频，空闲后自动重连。" = "Another app is using DJI Bluetooth audio. Reconnecting when it’s free.";
+"允许蓝牙访问，以连接 DJI Mic Mini。" = "Allow Bluetooth access to connect your DJI Mic Mini.";
+"选择一枚发射器，或只保留一枚连接后重新启动监听。" = "Choose a transmitter or leave just one connected and restart listening.";
+"打开系统蓝牙后会自动重连。" = "The transmitter will reconnect when you turn on Bluetooth.";
+"正在确认发射器的配对键数据。" = "Checking the transmitter’s pairing button signal.";
+"请保持发射器开机，稍后会自动重连。" = "Keep the transmitter on. It will reconnect automatically.";
+"只支持一代 DJI Mic Mini 的标准串口。" = "Only the standard serial port on the first DJI Mic Mini is supported.";
+"长按配对键约 2 秒，在系统蓝牙设置中连接发射器。" = "Hold the pairing button for about 2 seconds, then connect the transmitter in Bluetooth settings.";
+"请按修复说明重新安装与当前版本配套的音频组件。" = "Follow the repair guide to reinstall the matching audio plug-in.";
+"组件已安装，系统尚未加载。请在方便时重新启动 Mac。" = "The plug-in is installed but hasn’t loaded yet. Restart your Mac when convenient.";
+"系统仍在使用旧版组件。请在方便时重新启动 Mac。" = "macOS is still using the previous plug-in. Restart your Mac when convenient.";
+"当前组件无法接收声音。请先重新检查，若仍不可用，请查看修复说明。" = "The plug-in can’t receive audio. Check again, then see the repair guide if needed.";
+"暂停期间听写麦克风保持静音。启动监听后，在听写应用中选择「%@」。" = "Audio is silent while paused. When you resume, select “%@” in your dictation app.";
+"USB 转接需允许麦克风访问。仅在听写麦克风被使用时读取已识别的 DJI 接收器。" = "Allow microphone access for USB audio. Only a recognized DJI receiver is used, and only on demand.";
+"当前没有可用音源，听写麦克风保持静音。恢复连接后自动继续。" = "No audio source. The input stays silent until a source reconnects.";
+"只在听写应用中选择「%@」，保持系统默认设备不变。" = "Select “%@” only in your dictation app. Leave your system defaults as they are.";
+"只在听写应用中选择此输入。按需传输声音，不改系统输入和输出。" = "Select this input in your dictation app only. Audio streams on demand without changing system defaults.";
+
+/* Preferences */
+"无法更新登录项" = "Couldn’t update the login item";
+"请将应用移到“应用程序”文件夹，再到系统设置中允许登录时打开。" = "Move the app to Applications, then allow it to open at login in System Settings.";
+"字母或数字请配合修饰键使用。" = "Use a modifier with a letter or number.";
+"另一个动作已使用此快捷键。" = "Another action already uses that shortcut.";
+
+/* Audio components */
+"组件缺失" = "Missing";
+"组件损坏" = "Damaged";
+"版本不匹配" = "Version mismatch";
+"待加载" = "Not loaded";
+"待重新加载" = "Reload pending";
+"不可用" = "Unavailable";
+
+/* Update errors */
+"网络不可用" = "Offline";
+"版本信息无效" = "Invalid release";
+"安装源尚未同步" = "Tap not synced";
+"安装来源不符" = "Unknown source";
+"未找到 Homebrew" = "Homebrew missing";
+"可用空间不足" = "Low disk space";
+"麦克风正在使用" = "Mic in use";
+"安装源有本地更改" = "Local tap changes";
+"未获安装授权" = "Access denied";
+"校验未通过" = "Verification failed";
+"编译未完成" = "Build failed";
+"未能更新" = "Update failed";
+"请重新打开应用" = "Reopen the app";
+
+/* Key names and VoiceOver */
+"右 ⌘" = "Right ⌘";
+"左 ⌘" = "Left ⌘";
+"左 ⇧" = "Left ⇧";
+"左 ⌥" = "Left ⌥";
+"左 ⌃" = "Left ⌃";
+"右 ⇧" = "Right ⇧";
+"右 ⌥" = "Right ⌥";
+"右 ⌃" = "Right ⌃";
+"空格" = "Space";
+"向前删除" = "Forward Delete";
+"上一页" = "Page Up";
+"下一页" = "Page Down";
+"向左" = "Left Arrow";
+"向右" = "Right Arrow";
+"向下" = "Down Arrow";
+"向上" = "Up Arrow";
+"，" = ", ";
+"键 %@" = "Key %@";

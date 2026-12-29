@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "DJI Mic Mini のペアリングボタンを検出します。音声入力用マイクが使用中のときだけ音声をデコードします。";
+"NSMicrophoneUsageDescription" = "音声入力用マイクの使用中に USB 音声が必要な場合のみ、接続中の DJI レシーバーから読み取ります。内蔵マイクは使用しません。";
+"NSAccessibilityUsageDescription" = "選択したショートカットを使用中のアプリに送り、フォーカスが変わった場合は操作を中止します。";
+"NSInputMonitoringUsageDescription" = "USB 接続時にのみ DJI レシーバーのペアリングボタンを読み取ります。";

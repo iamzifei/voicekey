@@ -1,0 +1,4 @@
+"NSBluetoothAlwaysUsageDescription" = "监听 DJI Mic Mini 配对键，仅在听写麦克风被使用时解码声音。";
+"NSMicrophoneUsageDescription" = "仅在听写麦克风被使用且需要 USB 音频时读取已连接的 DJI 接收器，不使用内置麦克风。";
+"NSAccessibilityUsageDescription" = "向当前应用发送你选择的快捷键，并在焦点发生变化时取消操作。";
+"NSInputMonitoringUsageDescription" = "仅在 USB 模式下读取 DJI 接收器的配对键。";
